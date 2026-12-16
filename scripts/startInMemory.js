@@ -1,5 +1,8 @@
-require('dotenv').config();
+if (process.env.NODE_ENV !== 'production') {
+  require('dotenv').config();
+}
 
+const crypto = require('crypto');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const app = require('../app');
@@ -8,7 +11,7 @@ const { seedStudents } = require('./seedStudents');
 
 async function startInMemory() {
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
-    process.env.JWT_SECRET = 'local-dev-secret-change-in-production-at-least-32-chars';
+    process.env.JWT_SECRET = crypto.randomBytes(32).toString('hex');
   }
 
   const mongoServer = await MongoMemoryServer.create();
@@ -17,21 +20,22 @@ async function startInMemory() {
 
   await seedStudents();
 
-  const demoAdminEmail = 'admin@example.com';
+  const demoAdminEmail = process.env.ADMIN_EMAIL || 'admin@example.com';
+  const demoAdminPassword = process.env.ADMIN_PASSWORD || crypto.randomBytes(12).toString('base64url');
   const existingAdmin = await User.findOne({ email: demoAdminEmail });
   if (!existingAdmin) {
     await User.create({
-      name: 'System Administrator',
+      name: process.env.ADMIN_NAME || 'System Administrator',
       email: demoAdminEmail,
-      password: 'AdminDemo123!',
+      password: demoAdminPassword,
       role: 'Admin'
     });
   }
 
-  const port = Number(process.env.PORT) || 3000;
-  const server = app.listen(port, '0.0.0.0', () => {
-    console.log(`Demo admin for local testing: ${demoAdminEmail} / AdminDemo123!`);
-    console.log(`Student Management System running on http://localhost:${port}`);
+  const PORT = process.env.PORT || 3000;
+  const server = app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Demo admin for local testing: ${demoAdminEmail} / ${demoAdminPassword}`);
+    console.log(`Student Management System running on port ${PORT}`);
   });
 
   const shutdown = (signal) => {
