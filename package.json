@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
+    "dev:memory": "node scripts/startInMemory.js",
     "seed:admin": "node scripts/createAdmin.js",
     "seed:students": "node scripts/seedStudents.js",
     "test": "node --test"
